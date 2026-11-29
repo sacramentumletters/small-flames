@@ -222,12 +222,7 @@ a.cta:hover,a.cta:focus-visible{border-color:var(--gold);outline:none}
           <option>someone known only to God</option>
         </select>
       </div>
-      <div class="field">
-        <label for="fEmail">Your email (optional)</label>
-        <input type="email" id="fEmail" placeholder="you@example.com" maxlength="120" autocomplete="email">
-        <p class="hint">Only to tell you when your flame is lit. Never shown, never shared.</p>
-      </div>
-      <p class="consent">What will be public: your city and country, and if you add them, the place you are praying for and who they are to you (for example &ldquo;a friend&rdquo;). Never your name or your email. <a href="privacy.html" style="color:var(--gold)">How your flame is kept</a></p>
+      <p class="consent">What will be public: your city and country, and if you add them, the place you are praying for and who they are to you (for example &ldquo;a friend&rdquo;). Never your name. <a href="privacy.html" style="color:var(--gold)">How your flame is kept</a></p>
       <label class="check"><input type="checkbox" id="fOk" required> I agree that my flame may be shown on the public map.</label>
       <p class="hint" id="fErr" role="alert" hidden></p>
       <button type="submit" class="btn solid">Light my flame</button>
@@ -578,7 +573,7 @@ a.cta:hover,a.cta:focus-visible{border-color:var(--gold);outline:none}
   document.getElementById("fWhere").addEventListener("change",function(){var p=findPlace(this.value);if(p)this.value=p.name;});
   document.getElementById("lf").addEventListener("submit",function(e){
     e.preventDefault();
-    var from=fromIn.value.trim(), where=document.getElementById("fWhere").value.trim(), who=document.getElementById("fWho").value, email=document.getElementById("fEmail").value.trim(), err=document.getElementById("fErr");
+    var from=fromIn.value.trim(), where=document.getElementById("fWhere").value.trim(), who=document.getElementById("fWho").value, email="", err=document.getElementById("fErr");
     function fail(m){err.textContent=m;err.hidden=false;}
     if(!from) return fail("Please tell us where you are reading from.");
     if(far.checked&&!where) return fail("Please add where the one you are praying for is.");
