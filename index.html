@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Small Flames: a world map of prayer from Sacramentum Letters. Light a flame where you are, and pray for someone far away.">
+<meta property="og:title" content="Small Flames">
+<meta property="og:description" content="Across oceans. Across borders. In prayer, together.">
+</head>
+<body>
+<title>Small Flames</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap">
+<style>
+/* Layout: one quiet column on a warm night ground; the map is a living icon, the words sit around it like a letter. */
+:root{
+  --night:#0F0B07; --ink:#15100B; --border:#2E261C;
+  --text:#F3EDE3; --soft:#D2C8B3; --muted:#A39580; --gold:#CDAE50; --champagne:#EAD6A4; --pearl:rgba(244,238,228,.8);
+  --display:"Cormorant Garamond", "EB Garamond", Garamond, Georgia, serif;
+  --body:"Cormorant Garamond", Georgia, "Times New Roman", serif;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--night);color:var(--text);font-family:var(--body);font-size:20px;line-height:1.5}
+.page{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 56px;display:flex;flex-direction:column;gap:30px}
+.label{font-weight:600;font-size:13px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
+.head{display:flex;flex-direction:column;gap:10px;max-width:680px}
+h1{font-family:var(--display);font-style:italic;font-weight:400;font-size:clamp(50px,9vw,92px);line-height:1;margin:0;text-wrap:balance}
+.lede{font-style:italic;color:var(--soft);font-size:clamp(21px,2.6vw,25px);margin:0}
+.candles{display:flex;gap:14px;align-items:flex-end;margin-top:8px}
+.candle{width:6px;height:26px;border-radius:2px;background:#3A3028;position:relative}
+.candle.lit{background:#5A4A36}
+.candle.lit::before{content:"";position:absolute;left:50%;top:-13px;width:8px;height:12px;transform:translateX(-50%);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#FFE7A8,var(--gold) 60%,rgba(200,168,74,0) 75%);box-shadow:0 0 14px 4px rgba(200,168,74,.35)}
+.candles span{font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-left:8px;font-weight:600}
+
+.mapzone{position:relative}
+.mapwrap{position:relative;width:100%;aspect-ratio:2/1;min-height:300px;max-width:100%;background:radial-gradient(ellipse at 55% 35%,rgba(200,168,74,.07),rgba(0,0,0,0) 60%),var(--ink);border-radius:4px;overflow:hidden;box-shadow:inset 0 0 80px rgba(0,0,0,.55)}
+.mapwrap::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.08;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.6'/></svg>")}
+#map{position:absolute;inset:0}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-style:italic;color:var(--soft);font-size:clamp(20px,3vw,28px);pointer-events:none;padding:0 16px}
+.mapctl{position:absolute;top:12px;right:12px;display:flex;gap:8px;z-index:3}
+.mapctl button,.ghost{background:rgba(15,11,7,.72);border:1px solid var(--border);color:var(--soft);font-family:var(--body);font-weight:600;font-size:12px;letter-spacing:.26em;text-transform:uppercase;padding:9px 12px;border-radius:2px;cursor:pointer;text-decoration:none;display:inline-block}
+.mapctl button:hover,.mapctl button:focus-visible,.ghost:hover,.ghost:focus-visible{border-color:var(--gold);color:var(--gold);outline:none}
+
+.card{position:absolute;left:12px;bottom:12px;z-index:4;width:min(380px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:rgba(17,13,9,.95);border:1px solid #3A3022;border-radius:3px;padding:20px 22px;box-shadow:0 18px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px}
+.card .close{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:26px;line-height:1;cursor:pointer;padding:4px 8px;font-family:var(--body)}
+.card .close:focus-visible,.card .close:hover{color:var(--gold);outline:none}
+.card .gift{font-style:italic;color:var(--champagne);font-size:21px;line-height:1.35;border-bottom:1px solid var(--border);padding-bottom:12px;padding-right:20px}
+.card .place{font-size:25px;font-weight:500;padding-right:24px}
+.card .for{font-style:italic;color:var(--soft);font-size:19px}
+.card .alone{font-size:16px;color:var(--champagne);font-style:italic}
+.card .pending{font-size:16px;color:var(--champagne);font-style:italic;border-left:1.5px solid var(--gold);padding-left:12px}
+.card .prayertext{font-style:italic;font-size:19px;line-height:1.45;color:var(--text);border-left:1.5px solid var(--gold);padding-left:14px}
+.card .prayertext b{font-style:normal;font-weight:600}
+.card .done{font-style:italic;color:var(--champagne);font-size:19px}
+@media (max-width:640px){.card{position:relative;left:auto;bottom:auto;width:100%;max-height:none;margin-top:12px;box-shadow:none}}
+.btn{align-self:flex-start;background:none;border:1px solid var(--gold);color:var(--gold);font-family:var(--body);font-weight:600;font-size:13px;letter-spacing:.3em;text-transform:uppercase;padding:12px 16px;cursor:pointer;border-radius:2px;text-decoration:none;display:inline-block}
+.btn:hover,.btn:focus-visible{background:rgba(200,168,74,.12);outline:none}
+.btn.solid{background:var(--gold);color:#140F09}
+.btn.solid:hover,.btn.solid:focus-visible{background:var(--champagne)}
+.link{background:none;border:none;padding:0;color:var(--muted);font-family:var(--body);font-size:14px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;cursor:pointer;align-self:flex-start}
+.link:hover,.link:focus-visible{color:var(--gold);outline:none}
+
+.actions{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.world{display:flex;flex-direction:column;gap:16px}
+.counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;font-variant-numeric:tabular-nums;max-width:760px}
+.counts.odd div:last-child{grid-column:1/-1}
+@media (min-width:760px){.counts{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}.counts.odd div:last-child{grid-column:auto}}
+.counts div{display:flex;flex-direction:column;border-top:1px solid var(--border);padding-top:10px}
+.counts b{font-family:var(--display);font-weight:500;font-size:36px;color:var(--champagne);line-height:1.1}
+.counts span{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ticker{position:relative;min-height:3.2em;font-style:italic;color:var(--soft);font-size:21px;line-height:1.5}
+.ticker span{position:absolute;left:0;right:0;top:0;transition:opacity .9s}
+.legend{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:17px;color:var(--soft);font-style:italic}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.dot.g{background:var(--gold);box-shadow:0 0 8px 2px rgba(200,168,74,.5)}
+.dot.p{background:var(--pearl);box-shadow:0 0 8px 2px rgba(240,234,224,.25)}
+
+h2{font-family:var(--display);font-weight:500;font-style:italic;font-size:clamp(30px,4.4vw,40px);margin:0}
+.pray,.light{display:flex;flex-direction:column;gap:18px;max-width:760px}
+.intro{margin:0;color:var(--soft);max-width:60ch}
+.prayer{display:flex;flex-direction:column;font-style:italic;font-size:22px;line-height:1.45;padding:18px 0 18px 18px;border-left:1.5px solid var(--gold)}
+.prayer b{font-style:normal;font-weight:600;margin-top:8px}
+ul.recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ul.recent li{border-bottom:1px solid var(--border)}
+ul.recent button{all:unset;box-sizing:border-box;width:100%;display:flex;flex-direction:column;gap:2px;padding:12px 0;cursor:pointer}
+ul.recent button:hover .from,ul.recent button:focus-visible .from{color:var(--gold)}
+ul.recent button:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+ul.recent .from{font-size:21px}
+ul.recent .for{font-style:italic;color:var(--soft);font-size:18px}
+ul.recent .with{font-size:15px;color:var(--champagne);font-style:italic}
+
+form.lf{display:flex;flex-direction:column;gap:18px;max-width:560px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.field input,.field select{background:rgba(255,255,255,.04);border:1px solid #3A3022;border-radius:2px;color:var(--text);font-family:var(--body);font-size:20px;padding:11px 12px;width:100%}
+.field input:focus,.field select:focus{outline:none;border-color:var(--gold)}
+.field select option{background:#17120D;color:var(--text)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:18px;color:var(--soft)}
+.check input{margin-top:6px;accent-color:#CDAE50;width:17px;height:17px;flex:none}
+.hint{font-size:17px;color:var(--muted);font-style:italic;margin:0}
+.consent{font-size:17px;color:var(--soft);border-left:1px solid var(--border);padding-left:14px;margin:0}
+
+.lit{display:flex;flex-direction:column;gap:18px}
+.lit .big{font-style:italic;font-size:clamp(25px,3.4vw,32px);color:var(--champagne);line-height:1.3}
+.spark{width:14px;height:22px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#FFF1C8,var(--gold) 55%,rgba(200,168,74,0) 75%);box-shadow:0 0 22px 8px rgba(200,168,74,.35);animation:kindle 1.6s ease-out both}
+@keyframes kindle{0%{transform:scale(.1);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1);opacity:1}}
+.pcard{width:min(360px,100%);border:1px solid var(--border);border-radius:3px;display:block}
+.sharebox{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sharebox code{font-family:var(--body);font-size:16px;color:var(--soft);background:rgba(255,255,255,.04);border:1px solid var(--border);padding:8px 10px;border-radius:2px;word-break:break-all;max-width:100%}
+.invite{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--border);padding-top:22px;margin-top:6px}
+.invite .big{font-size:clamp(23px,3vw,28px)}
+.invite p{margin:0;color:var(--soft)}
+.invite .row{display:flex;flex-wrap:wrap;gap:10px}
+.invite .row input{flex:1 1 220px;min-width:0;background:rgba(255,255,255,.04);border:1px solid #3A3022;border-radius:2px;color:var(--text);font-family:var(--body);font-size:20px;padding:11px 12px}
+.invite .row input:focus{outline:none;border-color:var(--gold)}
+
+.letters{display:flex;flex-direction:column;gap:10px;max-width:760px;border-top:1px solid var(--border);padding-top:26px}
+.letters p{margin:0;font-style:italic;color:var(--soft);font-size:21px}
+a.cta{color:var(--gold);font-weight:600;font-size:14px;letter-spacing:.3em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid rgba(200,168,74,.4);padding-bottom:3px;align-self:flex-start}
+a.cta:hover,a.cta:focus-visible{border-color:var(--gold);outline:none}
+.social{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:10px}
+.social a{color:var(--soft);text-decoration:none;font-size:13px;letter-spacing:.28em;text-transform:uppercase;font-weight:600;border-bottom:1px solid transparent;padding-bottom:2px}
+.social a:hover,.social a:focus-visible{color:var(--gold);border-color:rgba(200,168,74,.5);outline:none}
+.verse{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding-top:12px}
+.verse q{font-style:italic;font-size:clamp(22px,3vw,30px);max-width:34ch;quotes:"\201C" "\201D"}
+.verse .core{font-family:var(--display);font-style:italic;color:var(--champagne);font-size:clamp(20px,2.6vw,24px)}
+.ref{font-weight:600;font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+.rule{width:64px;height:1.5px;background:var(--gold)}
+.foot{text-align:center;font-weight:600;font-size:12px;letter-spacing:.38em;text-transform:uppercase;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.spark{animation:none}.ticker span{transition:none}}
+</style>
+
+<main class="page">
+  <header class="head">
+    <div class="label">Sacramentum Letters &middot; Advent 2026</div>
+    <h1>Small Flames</h1>
+    <p class="lede">Across oceans. Across borders. In prayer, together.</p>
+    <div class="candles" id="candles" aria-label="Advent candles"></div>
+  </header>
+
+  <div class="mapzone">
+    <section class="mapwrap" aria-label="World map of flames">
+      <div id="map"></div>
+      <div class="empty" id="empty" hidden>The first flame is waiting.</div>
+      <div class="mapctl">
+        <button type="button" id="motion" aria-pressed="false">Still</button>
+        <button type="button" id="reset">World</button>
+      </div>
+    </section>
+    <div class="card" id="card" role="dialog" aria-live="polite" hidden>
+      <button type="button" class="close" id="cClose" aria-label="Close">&times;</button>
+      <div class="gift" id="cGift" hidden>Someone is carrying you in prayer.<br>Across the distance, a light is burning for you.</div>
+      <div class="place" id="cPlace"></div>
+      <div class="for" id="cFor"></div>
+      <div class="pending" id="cPending" hidden>Your flame is burning here, seen only by you for now. It joins the public map after a short review.</div>
+      <div class="alone" id="cAlone" hidden></div>
+      <button type="button" class="btn" id="cPray">Pray with them</button>
+      <div class="prayertext" id="cPrayer" hidden></div>
+      <button type="button" class="btn" id="cPrayed" hidden>I prayed with them</button>
+      <div class="done" id="cDone" hidden>Another light has joined theirs.</div>
+      <a class="btn" id="cBack" href="#light" hidden>Light a flame for someone</a>
+      <button type="button" class="link" id="cShare">Share this flame</button>
+      <button type="button" class="link" id="cRemove" hidden>Remove my flame</button>
+      <div class="done" id="cRemoved" hidden>Your flame has been taken down. It will leave the public map within a day.</div>
+      <div class="sharebox" id="cShareBox" hidden><code id="cLink"></code></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <a class="btn solid" href="#light" id="toLight">Light your flame</a>
+    <button type="button" class="btn" id="stranger">Pray with someone today</button>
+  </div>
+
+  <section class="world" aria-label="The world at prayer">
+    <div class="counts" id="counts"></div>
+    <div class="ticker" id="ticker" aria-live="off"><span id="tickA"></span><span id="tickB" style="opacity:0"></span></div>
+    <div class="legend">
+      <span><span class="dot g"></span>a flame lit where someone is reading</span>
+      <span><span class="dot p"></span>a place someone is praying for</span>
+    </div>
+  </section>
+
+  <section class="pray">
+    <h2>Pray with them</h2>
+    <p class="intro">Every flame on this map is a person, and every line below is someone they carry. Choose one, and pray for it with them. No one on this map prays alone.</p>
+    <div class="prayer">
+      <span>Lord, for every place on this map,</span>
+      <span>be the light that the dark cannot overcome.</span>
+      <span>Come near to the ones we carry tonight,</span>
+      <span>and let them know they are not forgotten.</span>
+      <b>Amen.</b>
+    </div>
+    <ul class="recent" id="recent"></ul>
+    <button type="button" class="ghost" id="more" hidden>Show every flame</button>
+    <p class="hint" id="recentEmpty" hidden>No flames yet. Yours may be the first.</p>
+  </section>
+
+  <section class="light" id="light">
+    <h2>Light your flame</h2>
+    <p class="intro">Tell us where you are reading from. If you are praying for someone far away, add where they are. Only places, never names.</p>
+    <form class="lf" id="lf" novalidate>
+      <div class="field">
+        <label for="fFrom">Where are you reading from?</label>
+        <input type="text" id="fFrom" list="placeList" placeholder="Start typing your city" maxlength="80" autocomplete="off" required>
+        <p class="hint" id="fFromHint">Choose from the list if you can. Small towns are welcome too; we will place them by hand.</p>
+      </div>
+      <label class="check"><input type="checkbox" id="fFar"> I am praying for someone far away</label>
+      <div class="field" id="farFields" hidden>
+        <label for="fWhere">Where are they?</label>
+        <input type="text" id="fWhere" list="placeList" placeholder="City or country" maxlength="80" autocomplete="off">
+        <label for="fWho" style="margin-top:10px">Who are they to you? (optional)</label>
+        <select id="fWho">
+          <option value="">Choose one</option>
+          <option>a friend</option>
+          <option>a family member</option>
+          <option>someone I love</option>
+          <option>someone in need</option>
+          <option>a community</option>
+          <option>someone known only to God</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fEmail">Your email (optional)</label>
+        <input type="email" id="fEmail" placeholder="you@example.com" maxlength="120" autocomplete="email">
+        <p class="hint">Only to tell you when your flame is lit. Never shown, never shared.</p>
+      </div>
+      <p class="consent">What will be public: your city and country, and if you add them, the place you are praying for and who they are to you (for example &ldquo;a friend&rdquo;). Never your name or your email. <a href="privacy.html" style="color:var(--gold)">How your flame is kept</a></p>
+      <label class="check"><input type="checkbox" id="fOk" required> I agree that my flame may be shown on the public map.</label>
+      <p class="hint" id="fErr" role="alert" hidden></p>
+      <button type="submit" class="btn solid">Light my flame</button>
+    </form>
+
+    <div class="lit" id="lit" hidden>
+      <div class="spark" aria-hidden="true"></div>
+      <div class="big">Somewhere in the world, another light is burning with yours.</div>
+      <p class="hint" id="litNote">Your flame is on the map above, seen only by you for now. It joins the public map after a short review, usually within a day.</p>
+      <p class="intro" id="cardLead">Send this card to the one you are praying for.</p>
+      <img class="pcard" id="pcard" alt="A prayer card: I lit a flame for you. Across the distance, you are carried in prayer.">
+      <div class="actions">
+        <button type="button" class="btn solid" id="shareCard">Share the card</button>
+        <a class="btn" id="saveCard" download="small-flame.png">Save image</a>
+        <button type="button" class="btn" id="copyMy">Copy my flame link</button>
+      </div>
+      <div class="sharebox"><code id="myLink"></code></div>
+      <p class="hint" id="shareNote" hidden></p>
+
+      <div class="invite">
+        <div class="big" style="font-style:italic;color:var(--champagne)">Let this not be our last moment together.</div>
+        <p>Receive Sacramentum Letters, letters for the quiet places of life. Free, and you can leave at any time.</p>
+        <form class="row" id="sub">
+          <input type="email" id="subEmail" placeholder="you@example.com" autocomplete="email" aria-label="Your email">
+          <button type="submit" class="btn solid">Receive the letters</button>
+        </form>
+        <p class="hint">You will confirm on Substack, where the letters are sent from.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="letters">
+    <p>Letters for the quiet places of life. Written with faith, read across the world.</p>
+    <a class="cta" href="https://sacramentumletters.substack.com/subscribe">Receive the letters</a>
+    <nav class="social" aria-label="Sacramentum Letters elsewhere">
+      <a href="https://sacramentumletters.substack.com" target="_blank" rel="noopener">Substack</a>
+      <a href="https://www.instagram.com/sacramentumletters/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.threads.com/@sacramentumletters" target="_blank" rel="noopener">Threads</a>
+      <a href="https://www.youtube.com/@SacramentumLetters" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://pin.it/3PgfQFsSz" target="_blank" rel="noopener">Pinterest</a>
+    </nav>
+    <p class="hint">To remove your flame, open it on the map from this device and choose &ldquo;Remove my flame&rdquo;. For anything else, reply to any of the letters or send a message on Instagram.</p>
+  </section>
+
+  <section class="verse">
+    <div class="rule"></div>
+    <q>The people which sat in darkness saw great light.</q>
+    <div class="ref">Matthew 4:16</div>
+    <div class="core">No one on this map prays alone.</div>
+  </section>
+  <div class="foot">Sacramentum Letters</div>
+</main>
+<datalist id="placeList"></datalist>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js" defer></script>
+<script>
+(function(){
+  // Where new flames and prayers are sent. Empty until the form is connected.
+  var FORM={action:"https://docs.google.com/forms/d/e/1FAIpQLSc2bL7BZ3T4H8wZ2ghN7RNmLbiLuLgdmFbLPunkAqxnM6F8kA/formResponse", fields:{type:"entry.717359965",id:"entry.156767018",from:"entry.1685473260",where:"entry.338890061",who:"entry.1194438128",email:"entry.469710266"}};
+  // The public address printed on the prayer card.
+  var SITE=(location.host+location.pathname).replace(/\/(index\.html)?$/,"");
+  var SUBSCRIBE="https://sacramentumletters.substack.com/subscribe";
+  // Approved public flames live in this Google Sheet (tab "flames"). flames.json is the fallback.
+  var SHEET="https://docs.google.com/spreadsheets/d/12hYYWXP5p6nNKI2yqmr6Gymg73DvsLb9mWH5plCk6YY/gviz/tq?tqx=out:csv&sheet=flames";
+
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var still=reduce;
+  function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}}
+  var prayed=store("sf_prayed")||{};
+  var mine=store("sf_mine")||[];
+  var own=store("sf_own")||{};
+
+  var sundays=["2026-11-29","2026-12-06","2026-12-13","2026-12-20"];
+  var t=new Date(), iso=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+  var litN=sundays.filter(function(d){return d<=iso;}).length, c=document.getElementById("candles");
+  for(var i=0;i<4;i++){var el=document.createElement("div");el.className="candle"+(i<litN?" lit":"");c.appendChild(el);}
+  var s=document.createElement("span");s.textContent=litN?["","First","Second","Third","Fourth"][litN]+" Sunday of Advent":"Advent is coming";c.appendChild(s);
+
+  function country(n){var p=String(n||"").split(",");return p[p.length-1].trim();}
+  function city(n){return String(n||"").split(",")[0].trim();}
+  function num(v){return typeof v==="number"&&isFinite(v);}
+  function hasFor(r){return r.for&&r.for.name&&num(r.for.lat)&&num(r.for.lon);}
+  function joinedOf(r){return (r.joined||0)+(prayed[r.id]?1:0);}
+  function forLine(r){
+    if(r.for&&r.for.name) return "Praying for "+(r.who?r.who+" in ":"someone in ")+r.for.name+".";
+    return "A flame lit in prayer.";
+  }
+  function linkFor(id){return location.href.split("#")[0]+"#flame-"+id;}
+  function newId(){var a="abcdefghjkmnpqrstuvwxyz23456789",o="";for(var i=0;i<5;i++)o+=a[Math.floor(Math.random()*a.length)];return o;}
+
+  var rows=[], all=[], byId={}, chart=null, places={}, placeKeys=[];
+
+  /* ---------- places ---------- */
+  function loadPlaces(list){
+    var dl=document.getElementById("placeList"), seenC={};
+    list.forEach(function(p){
+      var name=p[0]+", "+p[1]; places[name.toLowerCase()]={name:name,lat:p[2],lon:p[3]};
+      if(!seenC[p[1]]){seenC[p[1]]=1;places[p[1].toLowerCase()]={name:p[1],lat:p[2],lon:p[3]};}
+      if(!places[p[0].toLowerCase()]) places[p[0].toLowerCase()]={name:name,lat:p[2],lon:p[3]};
+      var o=document.createElement("option");o.value=name;dl.appendChild(o);
+    });
+    Object.keys(seenC).forEach(function(k){var o=document.createElement("option");o.value=k;dl.appendChild(o);});
+  }
+  function findPlace(text){var k=String(text||"").trim().toLowerCase().replace(/\s+/g," ");return places[k]||null;}
+
+  function sendForm(data){
+    if(!FORM.action) return Promise.resolve(false);
+    var fd=new FormData();
+    Object.keys(data).forEach(function(k){if(FORM.fields[k])fd.append(FORM.fields[k],data[k]);});
+    return fetch(FORM.action,{method:"POST",mode:"no-cors",body:fd}).then(function(){return true;},function(){return false;});
+  }
+
+  /* ---------- card ---------- */
+  var card=document.getElementById("card"), current=null;
+  function show(id,on){document.getElementById(id).hidden=!on;}
+  function openCard(r,gift){
+    current=r;
+    show("cGift",gift);
+    document.getElementById("cPlace").textContent=r.from.name;
+    document.getElementById("cFor").textContent=forLine(r);
+    show("cPending",!!r.pending);
+    var n=joinedOf(r), al=document.getElementById("cAlone");
+    al.hidden=r.pending||n<1; al.textContent=n===1?"You are not alone. 1 person has joined in prayer.":"You are not alone. "+n+" people have joined in prayer.";
+    var done=!!prayed[r.id];
+    show("cPray",!r.pending&&!done); show("cPrayer",false); show("cPrayed",false); show("cDone",!r.pending&&done);
+    show("cBack",gift);
+    var sh=document.getElementById("cShare");sh.hidden=false;sh.textContent="Share this flame";
+    show("cShareBox",false);
+    show("cRemove",!!own[r.id]); show("cRemoved",false);
+    card.hidden=false;
+  }
+  function prayerFor(r){
+    var lines=(r.for&&r.for.name)
+      ?["Lord, You know "+(r.who||"the one they carry")+" in "+city(r.for.name)+".","Hold them close tonight,","and let Your light reach them","across every mile between."]
+      :["Lord, be near to this one","who has lit a small flame in "+city(r.from.name)+".","Let them know they are not alone."];
+    var box=document.getElementById("cPrayer"); box.textContent="";
+    lines.forEach(function(l){var sp=document.createElement("span");sp.textContent=l;box.appendChild(sp);box.appendChild(document.createElement("br"));});
+    var b=document.createElement("b");b.textContent="Amen.";box.appendChild(b);
+  }
+  document.getElementById("cClose").onclick=function(){card.hidden=true;current=null;if(location.hash.indexOf("#flame-")===0)history.replaceState(null,"",location.href.split("#")[0]);};
+  document.getElementById("cPray").onclick=function(){if(!current)return;prayerFor(current);this.hidden=true;show("cPrayer",true);show("cPrayed",true);};
+  document.getElementById("cPrayed").onclick=function(){
+    if(!current)return;
+    prayed[current.id]=1; store("sf_prayed",prayed);
+    sendForm({type:"join",id:current.id});
+    var gift=!document.getElementById("cGift").hidden;
+    openCard(current,gift); show("cDone",true);
+    drawMap(); drawStats(); drawList();
+  };
+  document.getElementById("cRemove").onclick=function(){
+    if(!current)return; var id=current.id;
+    sendForm({type:"remove",id:id});
+    mine=mine.filter(function(m){return m.id!==id;}); store("sf_mine",mine);
+    delete own[id]; store("sf_own",own);
+    rows=rows.filter(function(r){return r.id!==id;});
+    this.hidden=true; show("cRemoved",true); ["cPray","cPrayer","cPrayed","cDone","cShare","cShareBox","cPending","cAlone"].forEach(function(k){show(k,false);});
+    merge();
+  };
+  document.getElementById("cShare").onclick=function(){
+    if(!current)return; var url=linkFor(current.id), b=this;
+    document.getElementById("cLink").textContent=url; show("cShareBox",true);
+    try{navigator.clipboard.writeText(url).then(function(){b.textContent="Link copied";},function(){});}catch(e){}
+  };
+
+  /* ---------- map ---------- */
+  var labelsOn=false;
+  function points(){var n=all.length;all.forEach(function(r){if(hasFor(r))n++;});return n;}
+  function sides(r){
+    var fp=r.from.lon>150?"left":r.from.lon<-150?"right":null, tp=null;
+    if(hasFor(r)){
+      var near=Math.abs(r.from.lon-r.for.lon)<15&&Math.abs(r.from.lat-r.for.lat)<12;
+      if(near){
+        if(Math.abs(r.from.lon-r.for.lon)>=Math.abs(r.from.lat-r.for.lat)){fp=fp||(r.from.lon>r.for.lon?"right":"left");tp=r.from.lon>r.for.lon?"left":"right";}
+        else{fp=r.from.lat>r.for.lat?"top":"bottom";tp=r.from.lat>r.for.lat?"bottom":"top";}
+      }
+      tp=tp||(r.for.lon>150?"left":"right");
+    }
+    return [fp||"right",tp];
+  }
+  function drawMap(){
+    if(!window.echarts||!echarts.getMap||!echarts.getMap("world")) return;
+    if(!chart){
+      chart=echarts.init(document.getElementById("map"),null,{renderer:"canvas"});
+      window.addEventListener("resize",function(){chart.resize();});
+      chart.on("click",function(p){var d=p.data||{};var r=byId[d.fid];if(r)openCard(r,false);});
+      chart.on("georoam",function(){var z=(chart.getOption().geo[0]||{}).zoom||1;var want=z>=2.2||points()<=12;if(want!==labelsOn){labelsOn=want;drawMap();}});
+    }
+    var from=[],to=[],rings=[],lines=[],recent=all.slice(-20).map(function(r){return r.id;});
+    if(points()<=12) labelsOn=true;
+    all.forEach(function(r){
+      var a=[r.from.lon,r.from.lat], sd=sides(r);
+      from.push({name:r.from.name,value:a,fid:r.id,label:{position:sd[0]},itemStyle:r.pending?{color:"#FFF1C8"}:undefined,symbolSize:r.pending?9:7});
+      var n=r.pending?0:joinedOf(r), k=n>=12?3:n>=4?2:n>=1?1:0;
+      for(var i=1;i<=k;i++) rings.push({value:a,fid:r.id,symbolSize:12+i*9});
+      if(r.pending) rings.push({value:a,fid:r.id,symbolSize:22});
+      if(hasFor(r)){
+        var b=[r.for.lon,r.for.lat];
+        to.push({name:r.for.name,value:b,fid:r.id,label:{position:sd[1]}});
+        var anim=!still&&recent.indexOf(r.id)>-1;
+        if(Math.abs(a[0]-b[0])<=180) lines.push({coords:[a,b],anim:anim});
+        else{var e=a[0]>0?180:-180,d=(e-a[0])/((b[0]+(a[0]>0?360:-360))-a[0]),mid=a[1]+(b[1]-a[1])*d;
+          lines.push({coords:[a,[e,mid]],anim:anim,flat:1});lines.push({coords:[[-e,mid],b],anim:anim,flat:1});}
+      }
+    });
+    function lab(color){return {show:labelsOn,distance:7,color:color,fontFamily:"Cormorant Garamond, Georgia, serif",fontSize:15,fontStyle:"italic",textShadowColor:"rgba(0,0,0,.95)",textShadowBlur:6,formatter:function(p){return city(p.name);}};}
+    function lineSeries(data,animate){return {type:"lines",coordinateSystem:"geo",zlevel:1,silent:true,
+      data:data.map(function(l){return {coords:l.coords,lineStyle:{curveness:l.flat?.06:.28}};}),
+      lineStyle:{color:"#CDAE50",width:1,opacity:.32},
+      effect:{show:animate,period:9,trailLength:.3,symbol:"circle",symbolSize:2.4,color:"#FFE7A8"}};}
+    var flameStyle={color:"#F2D27E",shadowBlur:16,shadowColor:"rgba(205,174,80,.9)"};
+    var opt={
+      backgroundColor:"transparent", animation:!still, tooltip:{show:false},
+      geo:{map:"world",roam:true,scaleLimit:{min:1,max:14},left:"3%",right:"3%",top:"6%",bottom:"4%",silent:true,
+        itemStyle:{areaColor:"#1E1812",borderColor:"#5E4A32",borderWidth:.5,shadowColor:"rgba(0,0,0,.55)",shadowBlur:12},
+        regions:[{name:"Antarctica",itemStyle:{opacity:0}}]},
+      series:[
+        lineSeries(lines.filter(function(l){return !l.anim;}),false),
+        lineSeries(lines.filter(function(l){return l.anim;}),true),
+        {type:"scatter",coordinateSystem:"geo",zlevel:2,symbol:"circle",data:rings,silent:true,itemStyle:{color:"rgba(0,0,0,0)",borderColor:"rgba(234,214,164,.38)",borderWidth:1}},
+        {type:"scatter",coordinateSystem:"geo",zlevel:3,symbolSize:6,data:to,cursor:"pointer",label:lab("#D2C8B3"),itemStyle:{color:"rgba(244,238,228,.82)",shadowBlur:10,shadowColor:"rgba(244,238,228,.55)"}},
+        still
+          ?{type:"scatter",coordinateSystem:"geo",zlevel:4,data:from,cursor:"pointer",label:lab("#F3EDE3"),itemStyle:flameStyle}
+          :{type:"effectScatter",coordinateSystem:"geo",zlevel:4,data:from,cursor:"pointer",label:lab("#F3EDE3"),rippleEffect:{brushType:"fill",scale:2.4,period:6},showEffectOn:"render",itemStyle:flameStyle}
+      ]};
+    var cur=chart.getOption(); var keep=cur&&cur.geo?cur.geo[0]:null;
+    if(keep){opt.geo.zoom=keep.zoom;opt.geo.center=keep.center;}
+    chart.setOption(opt,true);
+  }
+  window.addEventListener("load",function(){drawMap();});
+  document.getElementById("reset").onclick=function(){if(!chart)return;chart.setOption({geo:{zoom:1,center:null}});labelsOn=points()<=12;drawMap();};
+  var mb=document.getElementById("motion");
+  function setMotion(){mb.setAttribute("aria-pressed",String(still));mb.textContent=still?"Breathe":"Still";}
+  setMotion(); mb.onclick=function(){still=!still;setMotion();drawMap();};
+
+  /* ---------- stats & ticker ---------- */
+  function drawStats(){
+    var countries={},pl={},joined=0;
+    rows.forEach(function(r){countries[country(r.from.name)]=1;if(hasFor(r)){countries[country(r.for.name)]=1;pl[r.for.name]=1;}joined+=joinedOf(r);});
+    var data=[[rows.length,"Flames lit"],[Object.keys(countries).length,"Countries"],[Object.keys(pl).length,"Places prayed for"],[joined,"Prayers joined"]].filter(function(d){return d[0]>0;});
+    var box=document.getElementById("counts"); box.textContent="";
+    box.style.setProperty("--n",Math.max(1,data.length)); box.classList.toggle("odd",data.length%2===1);
+    data.forEach(function(d){var w=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");b.textContent=d[0].toLocaleString("en-US");sp.textContent=d[1];w.appendChild(b);w.appendChild(sp);box.appendChild(w);});
+    box.hidden=!data.length;
+    document.getElementById("empty").hidden=all.length>0;
+  }
+  var tick=0,tickTimer=null,front="tickA";
+  function tickerLines(){
+    var out=[];
+    rows.slice().reverse().slice(0,12).forEach(function(r){
+      out.push(hasFor(r)?"Someone in "+country(r.from.name)+" is praying for someone in "+country(r.for.name)+".":"A light is burning in "+country(r.from.name)+".");
+    });
+    if(rows.length) out.push("Across oceans, across borders, we pray together.");
+    return out;
+  }
+  function runTicker(){
+    var L=tickerLines(), A=document.getElementById("tickA"), B=document.getElementById("tickB");
+    if(tickTimer)clearInterval(tickTimer);
+    A.textContent=L[0]||""; A.style.opacity=1; B.style.opacity=0; front="tickA"; tick=0;
+    if(reduce||L.length<2)return;
+    tickTimer=setInterval(function(){
+      tick=(tick+1)%L.length;
+      var cur=document.getElementById(front), nxt=document.getElementById(front==="tickA"?"tickB":"tickA");
+      nxt.textContent=L[tick]; cur.style.opacity=0; setTimeout(function(){nxt.style.opacity=1;},900);
+      front=nxt.id;
+    },7000);
+  }
+
+  /* ---------- list ---------- */
+  var LIMIT=30, showAll=false;
+  function drawList(){
+    var ul=document.getElementById("recent"); ul.textContent="";
+    var list=rows.slice().reverse(), view=showAll?list:list.slice(0,LIMIT);
+    view.forEach(function(r){
+      var li=document.createElement("li"),b=document.createElement("button");b.type="button";
+      var a=document.createElement("span");a.className="from";a.textContent=r.from.name;b.appendChild(a);
+      var f=document.createElement("span");f.className="for";f.textContent=forLine(r);b.appendChild(f);
+      var n=joinedOf(r);if(n>0){var w=document.createElement("span");w.className="with";w.textContent=n===1?"1 person has joined in prayer":n+" people have joined in prayer";b.appendChild(w);}
+      b.onclick=function(){openCard(r,false);document.querySelector(".mapzone").scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});};
+      li.appendChild(b);ul.appendChild(li);
+    });
+    var more=document.getElementById("more"); more.hidden=showAll||list.length<=LIMIT; more.textContent="Show every flame ("+list.length+")";
+    show("recentEmpty",!rows.length);
+  }
+  document.getElementById("more").onclick=function(){showAll=true;drawList();};
+
+  document.getElementById("stranger").onclick=function(){
+    if(!rows.length)return;
+    var w=rows.map(function(r){return 1/(1+joinedOf(r));}),sum=w.reduce(function(a,b){return a+b;},0),x=Math.random()*sum,pick=rows[0];
+    for(var i=0;i<rows.length;i++){x-=w[i];if(x<=0){pick=rows[i];break;}}
+    openCard(pick,false); document.getElementById("cPray").click();
+    document.querySelector(".mapzone").scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
+  };
+
+  /* ---------- prayer card ---------- */
+  function spaced(ctx,text,x,y,sp){
+    var w=0,i; for(i=0;i<text.length;i++)w+=ctx.measureText(text[i]).width+(i<text.length-1?sp:0);
+    var cx=x-w/2; for(i=0;i<text.length;i++){ctx.fillText(text[i],cx,y);cx+=ctx.measureText(text[i]).width+sp;}
+  }
+  function makeCard(fromCountry){
+    var W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+    var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1A1510");g.addColorStop(.55,"#130F0B");g.addColorStop(1,"#0F0B07");x.fillStyle=g;x.fillRect(0,0,W,H);
+    var glow=x.createRadialGradient(540,500,0,540,500,520);glow.addColorStop(0,"rgba(205,174,80,.24)");glow.addColorStop(.4,"rgba(205,174,80,.07)");glow.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=glow;x.fillRect(0,0,W,H);
+    var vg=x.createRadialGradient(540,675,300,540,675,900);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.55)");x.fillStyle=vg;x.fillRect(0,0,W,H);
+    x.save();x.translate(540,470);x.scale(1,1.6);var fl=x.createRadialGradient(0,8,0,0,0,34);fl.addColorStop(0,"#FFF6DA");fl.addColorStop(.35,"#F6D98A");fl.addColorStop(.7,"rgba(205,174,80,.55)");fl.addColorStop(1,"rgba(205,174,80,0)");x.fillStyle=fl;x.beginPath();x.arc(0,0,34,0,Math.PI*2);x.fill();x.restore();
+    x.strokeStyle="rgba(234,214,164,.22)";x.lineWidth=1.5;[70,104].forEach(function(r){x.beginPath();x.arc(540,478,r,0,Math.PI*2);x.stroke();});
+    x.textAlign="left";x.textBaseline="alphabetic";
+    x.fillStyle="#CDAE50";x.font="600 26px 'Cormorant Garamond', Georgia, serif";spaced(x,"SACRAMENTUM LETTERS",540,170,9);
+    x.textAlign="center";
+    x.fillStyle="#F3EDE3";x.font="italic 400 88px 'Cormorant Garamond', Georgia, serif";x.fillText("I lit a flame for you.",540,750);
+    x.fillStyle="#D2C8B3";x.font="italic 400 50px 'Cormorant Garamond', Georgia, serif";x.fillText("Across the distance,",540,850);x.fillText("you are carried in prayer.",540,912);
+    if(fromCountry){x.fillStyle="#EAD6A4";x.font="italic 400 40px 'Cormorant Garamond', Georgia, serif";var the=/^(United States|United Kingdom|Netherlands|Philippines|United Arab Emirates|DR Congo|Dominican Republic|Czech Republic|Bahamas)$/.test(fromCountry)?"the ":"";x.fillText("From "+the+fromCountry+", with prayer.",540,1010);}
+    x.fillStyle="#CDAE50";x.fillRect(504,1090,72,2);
+    x.textAlign="left";x.fillStyle="#A39580";x.font="600 24px 'Cormorant Garamond', Georgia, serif";spaced(x,"SMALL FLAMES",540,1160,8);
+    x.font="600 21px 'Cormorant Garamond', Georgia, serif";spaced(x,SITE.toUpperCase(),540,1205,4);
+    return cv;
+  }
+  var cardBlob=null;
+  function prepareCard(fromCountry){
+    var go=function(){
+      var cv=makeCard(fromCountry), url=cv.toDataURL("image/png");
+      document.getElementById("pcard").src=url; document.getElementById("saveCard").href=url;
+      try{cv.toBlob(function(b){cardBlob=b;},"image/png");}catch(e){}
+    };
+    if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load("italic 400 88px 'Cormorant Garamond'"),document.fonts.load("600 26px 'Cormorant Garamond'")]).then(go,go);}else go();
+  }
+  document.getElementById("shareCard").onclick=function(){
+    var note=document.getElementById("shareNote"), link=document.getElementById("myLink").textContent;
+    var text="I lit a flame for you. Across the distance, you are carried in prayer.";
+    try{
+      if(cardBlob&&navigator.canShare){var f=new File([cardBlob],"small-flame.png",{type:"image/png"});
+        if(navigator.canShare({files:[f]})){navigator.share({files:[f],text:text+" "+link}).catch(function(){});return;}}
+      if(navigator.share){navigator.share({title:"Small Flames",text:text,url:link}).catch(function(){});return;}
+    }catch(e){}
+    note.textContent="Sharing is not available here. Press and hold the card to save it, or copy your flame link.";note.hidden=false;
+  };
+  var dl=null; if(window.claude&&window.claude.use){window.claude.use("downloads").then(function(d){dl=d;},function(){});}
+  document.getElementById("saveCard").addEventListener("click",function(e){
+    if(!dl||!cardBlob)return; e.preventDefault();
+    dl.save({filename:"small-flame.png",data:cardBlob}).catch(function(){var n=document.getElementById("shareNote");n.textContent="The image was not saved. Press and hold the card to save it instead.";n.hidden=false;});
+  });
+  document.getElementById("copyMy").onclick=function(){var b=this,tx=document.getElementById("myLink").textContent;try{navigator.clipboard.writeText(tx).then(function(){b.textContent="Link copied";},function(){});}catch(e){}};
+
+  /* ---------- light your flame ---------- */
+  var far=document.getElementById("fFar"), fromIn=document.getElementById("fFrom");
+  far.onchange=function(){show("farFields",far.checked);};
+  fromIn.addEventListener("change",function(){var p=findPlace(fromIn.value);if(p)fromIn.value=p.name;});
+  document.getElementById("fWhere").addEventListener("change",function(){var p=findPlace(this.value);if(p)this.value=p.name;});
+  document.getElementById("lf").addEventListener("submit",function(e){
+    e.preventDefault();
+    var from=fromIn.value.trim(), where=document.getElementById("fWhere").value.trim(), who=document.getElementById("fWho").value, email=document.getElementById("fEmail").value.trim(), err=document.getElementById("fErr");
+    function fail(m){err.textContent=m;err.hidden=false;}
+    if(!from) return fail("Please tell us where you are reading from.");
+    if(far.checked&&!where) return fail("Please add where the one you are praying for is.");
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Please check your email address, or leave it empty.");
+    if(!document.getElementById("fOk").checked) return fail("Please agree that your flame may be shown on the map.");
+    err.hidden=true;
+    var id=newId(), pf=findPlace(from), pw=far.checked?findPlace(where):null;
+    var flame={id:id,date:iso,pending:true,
+      from:pf?{name:pf.name,lat:pf.lat,lon:pf.lon}:{name:from},
+      for:far.checked?(pw?{name:pw.name,lat:pw.lat,lon:pw.lon}:{name:where}):null,
+      who:far.checked?who:""};
+    sendForm({type:"flame",id:id,from:flame.from.name,where:flame.for?flame.for.name:"",who:flame.who,email:email}).then(function(sent){
+      mine.push(flame); store("sf_mine",mine); own[id]=1; store("sf_own",own); merge();
+      document.getElementById("lf").hidden=true; show("lit",true);
+      document.getElementById("myLink").textContent=linkFor(id);
+      document.getElementById("cardLead").textContent=flame.for?"Send this card to the one you are praying for.":"Send this card to someone you are carrying in prayer.";
+      document.getElementById("subEmail").value=email;
+      prepareCard(country(flame.from.name));
+      var note=document.getElementById("litNote");
+      if(!num(flame.from.lat)) note.textContent="We will place your flame by hand, since your town is not on our list yet. It joins the public map after a short review, usually within a day.";
+      if(!sent) note.textContent+=" (Preview only: this flame was not sent, because the map is not live yet.)";
+      if(num(flame.from.lat)){openCard(flame,false);document.querySelector(".mapzone").scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});}
+      else document.getElementById("lit").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+    });
+  });
+  document.getElementById("sub").addEventListener("submit",function(e){
+    e.preventDefault(); var em=document.getElementById("subEmail").value.trim();
+    var url=SUBSCRIBE+(em?"?email="+encodeURIComponent(em):"");
+    var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+  });
+
+  /* ---------- personal link ---------- */
+  function route(){
+    var h=location.hash; if(h.indexOf("#flame-")!==0)return;
+    var r=byId[h.slice(7)];
+    if(r){openCard(r,true);return;}
+    current=null; card.hidden=false; show("cGift",true);
+    document.getElementById("cPlace").textContent="This flame is being lit.";
+    document.getElementById("cFor").textContent="It will appear on the map very soon. Come back a little later.";
+    ["cPending","cAlone","cPray","cPrayer","cPrayed","cDone","cShare","cShareBox","cRemove","cRemoved"].forEach(function(k){show(k,false);});
+    show("cBack",true);
+  }
+  window.addEventListener("hashchange",route);
+
+  function merge(){
+    var pub={}; rows.forEach(function(r){pub[r.id]=1;});
+    mine=mine.filter(function(m){return !pub[m.id];}); store("sf_mine",mine);
+    all=rows.concat(mine.filter(function(m){return num(m.from.lat);}));
+    byId={}; all.forEach(function(r){byId[r.id]=r;});
+    drawStats(); drawList(); drawMap();
+  }
+  function load(data){
+    rows=(Array.isArray(data)?data:[]).filter(function(r){return r&&r.id&&r.from&&num(r.from.lat)&&num(r.from.lon);});
+    merge(); runTicker(); route();
+  }
+  fetch("cities.json").then(function(r){return r.json();}).then(loadPlaces).catch(function(){});
+  function csv(text){
+    var out=[],row=[],f="",q=false;
+    for(var i=0;i<text.length;i++){var ch=text[i];
+      if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}
+      else if(ch==='"')q=true; else if(ch===","){row.push(f);f="";} else if(ch==="\n"){row.push(f);out.push(row);row=[];f="";} else if(ch!=="\r")f+=ch;}
+    if(f!==""||row.length){row.push(f);out.push(row);}
+    return out;
+  }
+  function fromSheet(text){
+    var t=csv(text); if(t.length<1)return [];
+    var h=t[0].map(function(x){return x.trim().toLowerCase();}), ix=function(k){return h.indexOf(k);};
+    var n=function(v){var x=parseFloat(String(v||"").replace(",","."));return isFinite(x)?x:null;};
+    if(ix("id")<0||ix("from")<0) throw 0;
+    return t.slice(1).map(function(r){
+      var o={id:(r[ix("id")]||"").trim(),date:r[ix("date")]||"",from:{name:(r[ix("from")]||"").trim(),lat:n(r[ix("from_lat")]),lon:n(r[ix("from_lon")])},who:(r[ix("who")]||"").trim(),joined:Math.max(0,Math.floor(n(r[ix("joined")])||0))};
+      var fo=(r[ix("for")]||"").trim(); if(fo)o.for={name:fo,lat:n(r[ix("for_lat")]),lon:n(r[ix("for_lon")])};
+      return o;
+    });
+  }
+  function fromFile(){return fetch("flames.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();});}
+  fetch(SHEET,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(fromSheet)
+    .catch(fromFile).then(load).catch(function(){load([]);});
+})();
+</script>
+
+</body>
+</html>
