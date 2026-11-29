@@ -117,6 +117,13 @@ form.lf{display:flex;flex-direction:column;gap:18px;max-width:560px}
 .invite .row input{flex:1 1 220px;min-width:0;background:rgba(255,255,255,.04);border:1px solid #3A3022;border-radius:2px;color:var(--text);font-family:var(--body);font-size:20px;padding:11px 12px}
 .invite .row input:focus{outline:none;border-color:var(--gold)}
 
+.subscribe{display:flex;flex-direction:column;gap:14px;max-width:760px;border:1px solid #3A3022;border-radius:4px;padding:26px 24px;background:radial-gradient(ellipse at 85% 0%,rgba(200,168,74,.10),rgba(0,0,0,0) 60%),rgba(255,255,255,.015)}
+.subscribe h2{font-size:clamp(28px,4vw,38px)}
+form.subform{display:flex;flex-wrap:wrap;gap:12px}
+form.subform input{flex:1 1 240px;min-width:0;background:rgba(255,255,255,.05);border:1px solid #4A3E2C;border-radius:2px;color:var(--text);font-family:var(--body);font-size:22px;padding:14px 14px}
+form.subform input:focus{outline:none;border-color:var(--gold)}
+form.subform .btn{padding:15px 20px;font-size:14px}
+.subok{font-style:italic;color:var(--champagne);font-size:21px;margin:0}
 .letters{display:flex;flex-direction:column;gap:10px;max-width:760px;border-top:1px solid var(--border);padding-top:26px}
 .letters p{margin:0;font-style:italic;color:var(--soft);font-size:21px}
 a.cta{color:var(--gold);font-weight:600;font-size:14px;letter-spacing:.3em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid rgba(200,168,74,.4);padding-bottom:3px;align-self:flex-start}
@@ -173,6 +180,19 @@ a.cta:hover,a.cta:focus-visible{border-color:var(--gold);outline:none}
     <a class="btn solid" href="#light" id="toLight">Light your flame</a>
     <button type="button" class="btn" id="stranger">Pray with someone today</button>
   </div>
+
+  <section class="subscribe" aria-label="Receive the letters">
+    <div class="label">The letters</div>
+    <h2>Letters for the quiet places of life.</h2>
+    <p class="intro">A letter of grace, a verse and a prayer, sent to your inbox. Free, and you can leave at any time.</p>
+    <form class="subform" novalidate>
+      <input type="email" placeholder="Your email" autocomplete="email" aria-label="Your email">
+      <button type="submit" class="btn solid">Receive the letters</button>
+    </form>
+    <p class="subok" hidden>Thank you. Your first letter will reach you soon, from Sacramentum Letters.</p>
+    <p class="hint suberr" role="alert" hidden></p>
+    <p class="hint">By sending your email you agree to receive Sacramentum Letters by email. <a href="privacy.html" style="color:var(--gold)">Privacy</a></p>
+  </section>
 
   <section class="world" aria-label="The world at prayer">
     <div class="counts" id="counts"></div>
@@ -245,18 +265,25 @@ a.cta:hover,a.cta:focus-visible{border-color:var(--gold);outline:none}
       <div class="invite">
         <div class="big" style="font-style:italic;color:var(--champagne)">Let this not be our last moment together.</div>
         <p>Receive Sacramentum Letters, letters for the quiet places of life. Free, and you can leave at any time.</p>
-        <form class="row" id="sub">
-          <input type="email" id="subEmail" placeholder="you@example.com" autocomplete="email" aria-label="Your email">
+        <form class="subform" novalidate>
+          <input type="email" id="subEmail" placeholder="Your email" autocomplete="email" aria-label="Your email">
           <button type="submit" class="btn solid">Receive the letters</button>
         </form>
-        <p class="hint">You will confirm on Substack, where the letters are sent from.</p>
+        <p class="subok" hidden>Thank you. Your first letter will reach you soon, from Sacramentum Letters.</p>
+        <p class="hint suberr" role="alert" hidden></p>
+        <p class="hint">By sending your email you agree to receive Sacramentum Letters by email.</p>
       </div>
     </div>
   </section>
 
   <section class="letters">
     <p>Letters for the quiet places of life. Written with faith, read across the world.</p>
-    <a class="cta" href="https://sacramentumletters.substack.com/subscribe">Receive the letters</a>
+    <form class="subform" novalidate>
+      <input type="email" placeholder="Your email" autocomplete="email" aria-label="Your email">
+      <button type="submit" class="btn solid">Receive the letters</button>
+    </form>
+    <p class="subok" hidden>Thank you. Your first letter will reach you soon, from Sacramentum Letters.</p>
+    <p class="hint suberr" role="alert" hidden></p>
     <nav class="social" aria-label="Sacramentum Letters elsewhere">
       <a href="https://sacramentumletters.substack.com" target="_blank" rel="noopener">Substack</a>
       <a href="https://www.instagram.com/sacramentumletters/" target="_blank" rel="noopener">Instagram</a>
@@ -599,10 +626,17 @@ a.cta:hover,a.cta:focus-visible{border-color:var(--gold);outline:none}
       else document.getElementById("lit").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
     });
   });
-  document.getElementById("sub").addEventListener("submit",function(e){
-    e.preventDefault(); var em=document.getElementById("subEmail").value.trim();
-    var url=SUBSCRIBE+(em?"?email="+encodeURIComponent(em):"");
-    var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+  document.querySelectorAll("form.subform").forEach(function(f){
+    f.addEventListener("submit",function(e){
+      e.preventDefault();
+      var box=f.parentNode, inp=f.querySelector("input"), em=inp.value.trim(), okEl=box.querySelector(".subok"), er=box.querySelector(".suberr");
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){er.textContent="Please check your email address.";er.hidden=false;inp.focus();return;}
+      er.hidden=true;
+      sendForm({type:"subscribe",id:newId(),email:em}).then(function(sent){
+        if(sent){f.hidden=true;okEl.hidden=false;}
+        else{var a=document.createElement("a");a.href=SUBSCRIBE+"?email="+encodeURIComponent(em);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();}
+      });
+    });
   });
 
   /* ---------- personal link ---------- */
